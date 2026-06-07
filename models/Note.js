@@ -25,4 +25,4 @@ NoteSchema.pre("save", function(next) {
   this.updatedAt = Date.now() 
 })
 
-export default mongoose.model.Note || mongoose.model("Note", NoteSchema) 
+export default mongoose.models.Note || mongoose.model("Note", NoteSchema) 
