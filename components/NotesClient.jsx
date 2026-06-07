@@ -8,6 +8,10 @@ const NotesClient = ({ initialNotes }) => {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [editingId, setEditingId] = useState(null);
+  const[editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+
   const createNote = async (e) => {
     if (!title.trim() || !content.trim()) return;
     setLoading(true);
@@ -51,6 +55,45 @@ const NotesClient = ({ initialNotes }) => {
     } catch (error) {
       console.error("Error deleting note: ", error);
       toast.error("Something went wrong");
+    }
+  };
+
+  const startEdit = (note) => {
+    setEditingId(note._id)
+    setEditTitle(note.title)
+    setEditContent(note.content)
+  }
+
+  const cancelEdit = (note) => {
+    setEditingId(null)
+    setEditTitle("")
+    setEditContent("")
+  }
+
+  const updateNote = async (id) => {
+    setLoading(true);
+    if (!editTitle.trim() || !editContent.trim()) return;
+    try {
+      const response = await fetch(`/api/notes/${id}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body:JSON.stringify({title: editTitle, content: editContent})
+      });
+
+      const result = await response.json();
+
+      if(result.success) {
+        toast.success("Notes updated successfully");
+        setNotes(notes.map((note) => (note._id === id ? result.data : note)));
+        setEditingId(null);
+        setEditTitle("");
+        setEditContent("")
+      }
+
+      setLoading(false);
+    } catch (error) {
+      console.error("Error updating note: ", error);
+      toast.error("Something went wrong")
     }
   }
 
@@ -96,10 +139,59 @@ const NotesClient = ({ initialNotes }) => {
         ) : (
           notes.map((note) => (
             <div key={note._id} className="bg-white p-6 rounded-lg shadow-md">
-              <div className="flex justify-between items-start mb-2">
+
+            {
+              editingId === note._id ? (
+                // Editing Single note
+                <>
+                  <div className="space-y-4">
+                    <input
+            type="text"
+            placeholder="Note Title"
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800"
+            required
+          />
+
+          <textarea
+            placeholder="Note Content"
+            value={editContent}
+            onChange={(e) => setEditContent(e.target.value)}
+            rows={4}
+            className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800"
+            required
+          ></textarea>
+
+          <div className="flex gap-2">
+                <button 
+                  onClick={() => updateNote(note._id)}
+                  disabled={loading}
+                  className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 disabled:opacity-50"
+                >
+                  {loading ? "Saving..." : "Save"}
+                </button>
+
+                <button 
+                  onClick={cancelEdit}
+                  className="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600"
+                >
+                  Cancel
+                </button>
+          </div>
+                  </div>
+                </>
+              ) : (
+
+                // Shows all notes
+                <> 
+                  <div className="flex justify-between items-start mb-2">
                 <h3 className="text-lg font-semibold">{note.title}</h3>
                 <div className="flex gap-2">
-                  <button className="text-blue-500 hover:text-blue-700 text-sm">
+                  <button className="text-blue-500 hover:text-blue-700 text-sm" 
+                  
+                  onClick={() => startEdit(note)}
+                  >
                     Edit
                   </button>
                   <button className="text-blue-500 hover:text-blue-700 text-sm"
@@ -120,6 +212,11 @@ const NotesClient = ({ initialNotes }) => {
                   Updated: {new Date(note.updatedAt).toLocaleDateString("en-IN")}
                 </p>
               )}
+                </>
+              )
+            }
+
+              
             </div>
           ))
         )}
